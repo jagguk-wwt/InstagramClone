@@ -24,6 +24,7 @@ function Post(props) {
     const [item, setItem] = useState(props.route.params.item)
     const [user, setUser] = useState(props.route.params.user)
     const [currentUserLike, setCurrentUserLike] = useState(false)
+    const [currentUserReshare, setCurrentUserReshare] = useState(false)
     const [unmutted, setUnmutted] = useState(true)
     const [videoref, setvideoref] = useState(null)
     const [sheetRef, setSheetRef] = useState(useRef(null))
@@ -82,6 +83,17 @@ function Post(props) {
 
                 })
 
+            firebase.firestore()
+                .collection("posts")
+                .doc(props.route.params.user)
+                .collection("userPosts")
+                .doc(props.route.params.item)
+                .collection("reshares")
+                .doc(firebase.auth().currentUser.uid)
+                .onSnapshot((snapshot) => {
+                    setCurrentUserReshare(snapshot.exists)
+                })
+
         }
         else {
             firebase.firestore()
@@ -98,6 +110,17 @@ function Post(props) {
                     }
                     setCurrentUserLike(currentUserLike)
 
+                })
+
+            firebase.firestore()
+                .collection("posts")
+                .doc(props.route.params.user.uid)
+                .collection("userPosts")
+                .doc(props.route.params.item.id)
+                .collection("reshares")
+                .doc(firebase.auth().currentUser.uid)
+                .onSnapshot((snapshot) => {
+                    setCurrentUserReshare(snapshot.exists)
                 })
 
             setItem(props.route.params.item)
@@ -156,6 +179,40 @@ function Post(props) {
             .collection("userPosts")
             .doc(postId)
             .collection("likes")
+            .doc(firebase.auth().currentUser.uid)
+            .delete()
+    }
+
+    const onResharePress = (userId, postId, item) => {
+        if (!item.resharesCount) {
+            item.resharesCount = 0;
+        }
+        item.resharesCount += 1;
+        setCurrentUserReshare(true)
+        firebase.firestore()
+            .collection("posts")
+            .doc(userId)
+            .collection("userPosts")
+            .doc(postId)
+            .collection("reshares")
+            .doc(firebase.auth().currentUser.uid)
+            .set({})
+            .then()
+        props.sendNotification(user.notificationToken, "New Reshare", `${props.currentUser.name} reshared your post`, { type: 0, postId, user: firebase.auth().currentUser.uid })
+    }
+
+    const onUnresharePress = (userId, postId, item) => {
+        if (!item.resharesCount) {
+            item.resharesCount = 0;
+        }
+        item.resharesCount -= 1;
+        setCurrentUserReshare(false)
+        firebase.firestore()
+            .collection("posts")
+            .doc(userId)
+            .collection("userPosts")
+            .doc(postId)
+            .collection("reshares")
             .doc(firebase.auth().currentUser.uid)
             .delete()
     }
@@ -349,6 +406,15 @@ function Post(props) {
                     }
                     <Feather style={utils.margin15Left} name="message-square" size={30} color="black" onPress={() => props.navigation.navigate('Comment', { postId: item.id, uid: user.uid, user })} />
                     <Feather style={utils.margin15Left} name="share" size={26} color="black" onPress={() => props.navigation.navigate('ChatList', { postId: item.id, post: { ...item, user: user }, share: true })} />
+                    {currentUserReshare ?
+                        (
+                            <FontAwesome5 style={utils.margin15Left} name="retweet" size={26} color="green" onPress={() => onUnresharePress(user.uid, item.id, item)} />
+                        )
+                        :
+                        (
+                            <FontAwesome5 style={utils.margin15Left} name="retweet" size={26} color="black" onPress={() => onResharePress(user.uid, item.id, item)} />
+                        )
+                    }
 
 
                 </View>
