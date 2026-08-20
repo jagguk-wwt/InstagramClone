@@ -74,3 +74,27 @@ exports.addComment = functions.firestore.document('/posts/{creatorId}/userPosts/
                 commentsCount: admin.firestore.FieldValue.increment(1)
             })
     })
+
+exports.addReshare = functions.firestore.document('/posts/{creatorId}/userPosts/{postId}/reshares/{resharerId}')
+    .onCreate((snap, context) => {
+        return db
+            .collection("posts")
+            .doc(context.params.creatorId)
+            .collection("userPosts")
+            .doc(context.params.postId)
+            .update({
+                resharesCount: admin.firestore.FieldValue.increment(1)
+            })
+    });
+
+exports.removeReshare = functions.firestore.document('/posts/{creatorId}/userPosts/{postId}/reshares/{resharerId}')
+    .onDelete((snap, context) => {
+        return db
+            .collection('posts')
+            .doc(context.params.creatorId)
+            .collection('userPosts')
+            .doc(context.params.postId)
+            .update({
+                resharesCount: admin.firestore.FieldValue.increment(-1)
+            })
+    });
