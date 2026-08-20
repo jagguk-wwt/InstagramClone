@@ -9,12 +9,11 @@ import { connect } from 'react-redux';
 import { bindActionCreators } from 'redux';
 import { fetchUserPosts, sendNotification } from '../../../redux/actions/index';
 import { container, navbar, text, utils } from '../../styles';
+import { MAX_CAPTION_LENGTH, isValidCaptionLength, getRemainingCharacters, isNearCharacterLimit } from '../../validation';
 
 
 require("firebase/firestore")
 require("firebase/firebase-storage")
-
-const MAX_CAPTION_LENGTH = 200;
 
 
 function Save(props) {
@@ -45,7 +44,7 @@ function Save(props) {
         }
         
         // Validate caption length before upload
-        if (caption.length > MAX_CAPTION_LENGTH) {
+        if (!isValidCaptionLength(caption)) {
             setError(true);
             return;
         }
@@ -152,7 +151,7 @@ function Save(props) {
         hidePanel();
         const comment = caption.slice(0, - keyword.length)
         const newCaption = comment + '@' + username + " ";
-        if (newCaption.length <= MAX_CAPTION_LENGTH) {
+        if (isValidCaptionLength(newCaption)) {
             setCaption(newCaption);
         }
     }
@@ -177,8 +176,8 @@ function Save(props) {
             })
     }
     
-    const remainingChars = MAX_CAPTION_LENGTH - caption.length;
-    const isNearLimit = remainingChars <= 20;
+    const remainingChars = getRemainingCharacters(caption);
+    const nearLimit = isNearCharacterLimit(caption);
     
     return (
         <View style={[container.container, utils.backgroundWhite]}>
@@ -218,7 +217,7 @@ function Save(props) {
                             <View style={styles.characterCountContainer}>
                                 <Text style={[
                                     styles.characterCount,
-                                    isNearLimit && styles.characterCountWarning
+                                    nearLimit && styles.characterCountWarning
                                 ]}>
                                     {caption.length}/{MAX_CAPTION_LENGTH}
                                 </Text>
