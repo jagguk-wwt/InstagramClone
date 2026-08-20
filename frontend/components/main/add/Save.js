@@ -14,6 +14,7 @@ import { container, navbar, text, utils } from '../../styles';
 require("firebase/firestore")
 require("firebase/firebase-storage")
 
+const MAX_CAPTION_LENGTH = 200;
 
 
 function Save(props) {
@@ -32,10 +33,23 @@ function Save(props) {
         });
     }, [caption]);
 
+    const handleCaptionChange = (text) => {
+        if (text.length <= MAX_CAPTION_LENGTH) {
+            setCaption(text);
+        }
+    };
+
     const uploadImage = async () => {
         if (uploading) {
             return;
         }
+        
+        // Validate caption length before upload
+        if (caption.length > MAX_CAPTION_LENGTH) {
+            setError(true);
+            return;
+        }
+        
         setUploading(true)
         let downloadURLStill = null
         let downloadURL = await SaveStorage(props.route.params.source, `post/${firebase.auth().currentUser.uid}/${Math.random().toString(36)}`)
@@ -137,7 +151,10 @@ function Save(props) {
     const onSuggestionTap = (username, hidePanel) => {
         hidePanel();
         const comment = caption.slice(0, - keyword.length)
-        setCaption(comment + '@' + username + " ");
+        const newCaption = comment + '@' + username + " ";
+        if (newCaption.length <= MAX_CAPTION_LENGTH) {
+            setCaption(newCaption);
+        }
     }
 
 
@@ -159,6 +176,10 @@ function Save(props) {
 
             })
     }
+    
+    const remainingChars = MAX_CAPTION_LENGTH - caption.length;
+    const isNearLimit = remainingChars <= 20;
+    
     return (
         <View style={[container.container, utils.backgroundWhite]}>
             {uploading ? (
@@ -184,7 +205,7 @@ function Save(props) {
                                 trigger={'@'}
                                 triggerLocation={'new-word-only'} // 'new-word-only', 'anywhere'
                                 value={caption}
-                                onChangeText={setCaption}
+                                onChangeText={handleCaptionChange}
                                 triggerCallback={callback.bind(this)}
                                 renderSuggestionsRow={renderSuggestionsRow.bind(this)}
                                 suggestionsData={data}
@@ -192,7 +213,16 @@ function Save(props) {
                                 suggestionRowHeight={45}
                                 horizontal={true}
                                 MaxVisibleRowCount={3}
+                                maxLength={MAX_CAPTION_LENGTH}
                             />
+                            <View style={styles.characterCountContainer}>
+                                <Text style={[
+                                    styles.characterCount,
+                                    isNearLimit && styles.characterCountWarning
+                                ]}>
+                                    {caption.length}/{MAX_CAPTION_LENGTH}
+                                </Text>
+                            </View>
                         </View>
                         <View>
                             {props.route.params.type ?
@@ -221,7 +251,7 @@ function Save(props) {
                         visible={error}
                         duration={2000}
                         onDismiss={() => setError(false)}>
-                        Something Went Wrong!
+                        Caption must be 200 characters or less!
                     </Snackbar>
                 </View>
             )}
@@ -268,6 +298,18 @@ const styles = StyleSheet.create({
     usernameText: {
         fontSize: 12,
         color: 'rgba(0,0,0,0.6)'
+    },
+    characterCountContainer: {
+        alignItems: 'flex-end',
+        marginTop: 5
+    },
+    characterCount: {
+        fontSize: 12,
+        color: '#666'
+    },
+    characterCountWarning: {
+        color: '#ff6b6b',
+        fontWeight: 'bold'
     }
 });
 
